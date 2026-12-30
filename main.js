@@ -1,95 +1,88 @@
-let form = document.getElementById("form");
-let textInput = document.getElementById("textInput");
-let dateInput = document.getElementById("dateInput");
-let textarea = document.getElementById("textarea");
-let msg = document.getElementById("msg");
-let tasks = document.getElementById("tasks");
-let add = document.getElementById("add");
-
-form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    formValidation();
-});
-
-let formValidation = () => {
-    if(textInput.value === "")
-    {
-        msg.innerHTML = "Task cannot be blank";
-        console.log("failure");
-    }
-    else
-    {
-        console.log("success");
-        msg.innerHTML = "";
-        acceptData();
-        add.setAttribute("data-bs-dismiss", "modal");
-        add.click();
-
-        (() => {
-            add.setAttribute("data-bs-dismiss", "");
-        })();
-    }
-};
-
+const form = document.getElementById('form');
+const textInput = document.getElementById('textInput');
+const dateInput = document.getElementById('dateInput');
+const textarea = document.getElementById('textarea');
+const msg = document.getElementById('msg');
+const tasks = document.getElementById('tasks');
 let data = [];
+let editingIndex = null;
+let storageReadable = true;
 
-let acceptData = () => {
-    data.push({
-        text: textInput.value,
-        date: dateInput.value,
-        description: textarea.value,
+const resetForm = () => {
+    form.reset();
+    editingIndex = null;
+    msg.textContent = '';
+};
+
+const saveData = (next) => {
+    if (!storageReadable) {
+        msg.textContent = 'Saved tasks could not be read. Export or recover browser storage before saving.';
+        return false;
+    }
+    try {
+        localStorage.setItem('data', JSON.stringify(next));
+    } catch {
+        msg.textContent = 'Tasks could not be saved. Your previous saved tasks are unchanged.';
+        return false;
+    }
+    data = next;
+    return true;
+};
+
+const createTasks = () => {
+    tasks.replaceChildren();
+    data.forEach((task, index) => {
+        const card = document.createElement('div');
+        card.id = String(index);
+        // The template contains only fixed controls. Saved user fields are assigned as text.
+        card.innerHTML = '<span class="fw-bold"></span><span class="small text-secondary"></span><p></p>' +
+            '<span class="options"><i onclick="editTask(this)" data-bs-toggle="modal" data-bs-target="#form" class="fas fa-edit" role="button" aria-label="Edit task"></i>' +
+            '<i onclick="deleteTask(this)" class="fas fa-trash-alt" role="button" aria-label="Delete task"></i></span>';
+        card.children[0].textContent = task.text;
+        card.children[1].textContent = task.date;
+        card.children[2].textContent = task.description;
+        tasks.appendChild(card);
     });
+};
 
-    localStorage.setItem("data", JSON.stringify(data));
-    console.log(data);
+const deleteTask = (control) => {
+    const index = Number(control.parentElement.parentElement.id);
+    if (saveData(data.filter((_, position) => position !== index))) createTasks();
+};
 
+const editTask = (control) => {
+    editingIndex = Number(control.parentElement.parentElement.id);
+    const task = data[editingIndex];
+    textInput.value = task.text;
+    dateInput.value = task.date;
+    textarea.value = task.description;
+    msg.textContent = '';
+};
+
+form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!textInput.value.trim()) {
+        msg.textContent = 'Task cannot be blank';
+        return;
+    }
+    const task = { ...(editingIndex === null ? {} : data[editingIndex]),
+        text: textInput.value, date: dateInput.value, description: textarea.value };
+    const next = data.slice();
+    if (editingIndex === null) next.push(task);
+    else next[editingIndex] = task;
+    if (!saveData(next)) return;
     createTasks();
+    resetForm(); // Clear the committed draft before Bootstrap's closing transition.
+    bootstrap.Modal.getOrCreateInstance(form).hide();
+});
+form.addEventListener('hidden.bs.modal', resetForm);
+document.getElementById('addNew').addEventListener('click', resetForm);
+
+try {
+    data = JSON.parse(localStorage.getItem('data')) || [];
+    if (!Array.isArray(data) || data.some(task => !task || typeof task !== 'object')) throw new Error('Invalid saved tasks');
+} catch {
+    storageReadable = false;
+    data = [];
 }
-
-let createTasks = () => {
-    tasks.innerHTML = "";
-    data.map((x, y) => {
-        return (tasks.innerHTML += `
-        <div id=${y}>
-            <span class="fw-bold">${x.text}</span>
-            <span class="small text-secondary">${x.date}</span>
-            <p>${x.description}</p>
-
-            <span class="options">
-            <i onClick= "editTask(this)" data-bs-toggle="modal" data-bs-target="#form" class="fas fa-edit"></i>
-            <i onClick ="deleteTask(this);createTasks()" class="fas fa-trash-alt"></i>
-            </span>
-        </div>
-        `);
-    });
-    resetForm();
-};
-
-let resetForm = () => {
-    textInput.value = "";
-    dateInput.value = "";
-    textarea.value = "";
-};
-
-let deleteTask = (e) => {
-    e.parentElement.parentElement.remove();
-    data.splice(e.parentElement.parentElement.id, 1);
-    localStorage.setItem("data", JSON.stringify(data));
-    console.log(data);
-};
-
-let editTask = (e) => {
-    let selectedTask = e.parentElement.parentElement;
-
-    textInput.value = selectedTask.children[0].innerHTML;
-    dateInput.value = selectedTask.children[1].innerHTML;
-    textarea.value = selectedTask.children[2].innerHTML;
-
-    deleteTask(e);
-};
-
-(() => {
-    data = JSON.parse(localStorage.getItem("data")) || [];
-    console.log(data);
-    createTasks();
-})();
+createTasks();

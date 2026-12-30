@@ -20,3 +20,7 @@ The existing Bootstrap/Font Awesome assets load from CDNs and need network acces
 ## Validation
 
 Passed on Linux: JavaScript syntax, both local asset references, and byte-exact localhost responses for index.html/main.js/style.css. CDN availability, visual rendering, browser persistence and full add/edit/delete behavior are not claimed tested here.
+
+## Browser follow-up
+
+The [follow-up plan](browser-followup-2026-12-29.md) fixes cancelling an edit deleting the saved task, removes recursive submission, and renders task fields as literal text. Existing storage keys and record shape are retained; invalid/unreadable storage is not overwritten. Hosted isolated Chromium acceptance covers existing records, add/reload/edit/cancel/delete and literal text. This does not migrate the owner’s localStorage or verify CDN uptime.
