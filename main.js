@@ -72,6 +72,7 @@ form.addEventListener('submit', (event) => {
     else next[editingIndex] = task;
     if (!saveData(next)) return;
     createTasks();
+    resetForm(); // Clear the committed draft before Bootstrap's closing transition.
     bootstrap.Modal.getOrCreateInstance(form).hide();
 });
 form.addEventListener('hidden.bs.modal', resetForm);

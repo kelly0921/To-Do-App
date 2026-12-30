@@ -73,7 +73,7 @@ async function main() {
     const literal = '<b>Literal sample</b>';
     await page.locator('#textInput').fill(literal);
     await page.locator('#textarea').fill('<img src=x onerror="window.unwanted=true">');
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).dblclick();
     await expect(page.locator('#form')).toBeHidden();
     await expect(cards).toHaveCount(2);
     await expect(cards.last().locator('.fw-bold')).toHaveText(literal);
@@ -93,7 +93,7 @@ async function main() {
     await expect(page.locator('#msg')).toContainText('Saved tasks could not be read');
     assert.equal(await page.evaluate(() => localStorage.getItem('data')), malformed);
     assert.deepEqual(errors, []);
-    console.log('PASS: existing-record retention, cancel, edit, add, blank rejection, literal text, reload, delete and unreadable-storage preservation.');
+    console.log('PASS: existing-record retention, cancel, edit, double-click add, blank rejection, literal text, reload, delete and unreadable-storage preservation.');
     await context.close();
   } finally {
     if (browser) await browser.close();
